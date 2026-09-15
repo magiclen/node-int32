@@ -5,7 +5,27 @@ Int32
 
 Use Rust to compute 32-bit signed integers and wrap around at the boundary.
 
-You need to set up the Rust development environment: [rustup](https://rustup.rs/)
+## Requirements and Installation
+
+Node.js 24 or later and Rust 1.88.0 or later are required. Install Rust with [rustup](https://rustup.rs/) and the native linker for your platform (a C compiler on Linux/macOS or the MSVC build tools on Windows).
+
+```sh
+npm install int32
+```
+
+Installation compiles the native module from source using the included `Cargo.lock`. Allow the `int32` install script if your package manager blocks dependency build scripts, then rebuild the package.
+
+Version 6 raises the minimum Node.js and Rust versions. The ten exported function names and their signed 32-bit results remain the same.
+
+## Integer Behavior
+
+All arguments are converted to signed 32-bit integers by Node-API before the operation. Fractional parts are truncated toward zero, and values outside the signed 32-bit range use their low 32 bits. `NaN` and infinities become zero. JavaScript numbers outside the safe integer range may already have lost precision before conversion.
+
+Arithmetic wraps around the signed 32-bit range from -2147483648 to 2147483647. Division rounds toward zero, and `divide(-2147483648, -1)` returns -2147483648. A divisor that becomes zero after conversion throws a `RangeError` with the message `the divisor must not be zero`.
+
+Exponents, shift counts, and rotation counts must be nonnegative after conversion; otherwise, a `RangeError` is thrown. Shift and rotation counts use their low five bits, so a count of 32 acts like zero.
+
+`shiftRightUnsigned` fills the high bits with zeros but still returns a signed 32-bit integer. For example, `shiftRightUnsigned(-1, 0)` and `shiftRightUnsigned(-1, 32)` both return -1, while `shiftRightUnsigned(-1, 1)` returns 2147483647.
 
 ## Usage
 
@@ -89,6 +109,24 @@ const n = rotateLeft(0b10000000000000000000000100000000, 1); // 0b00000000000000
 import { rotateRight } from "int32";
 
 const n = rotateRight(0b00000000000000000000000100000001, 8); // 0b00000001000000000000000000000001
+```
+
+## Development
+
+```sh
+pnpm install --frozen-lockfile
+npm run build
+npm run check
+npm test
+```
+
+The build generates the native module in `native/` and the JavaScript entry point and type declarations in `lib/`. Tests use the Node.js test runner through `tsx`. `npm run build:watch` watches TypeScript files; rebuild after changing Rust files.
+
+```sh
+cargo +nightly fmt
+cargo clippy --locked --all-targets --all-features -- -D warnings
+cargo test --locked
+cargo +1.88.0 test --lib --bins --locked
 ```
 
 ## License
